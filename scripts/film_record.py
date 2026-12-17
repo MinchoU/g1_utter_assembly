@@ -30,6 +30,7 @@ ap.add_argument("--bench_sizes", default="256,1024,4096")
 ap.add_argument("--out", default="runs/film/rec.npz")
 ap.add_argument("--nconmax", type=int, default=1024)
 ap.add_argument("--njmax", type=int, default=1024)
+ap.add_argument("--scene", help="scene xml (e.g. the G1 convex scene); default: UTTER alone on the floor")
 ap.add_argument("--ccd_iters", type=int, default=0, help="override opt.ccd_iterations (0: keep)")
 a = ap.parse_args()
 
@@ -38,11 +39,16 @@ import warp as wp
 wp.config.quiet = True
 import mujoco_warp as mjw
 
-spec = utter_only_spec(); add_convex_threads(spec)
+spec = mujoco.MjSpec.from_file(a.scene) if a.scene else utter_only_spec()
+if not a.scene:
+    add_convex_threads(spec)
 spec.option.timestep = a.dt
 if a.ccd_iters:
     spec.option.ccd_iterations = a.ccd_iters
-m = spec.compile(); d = mujoco.MjData(m); mujoco.mj_forward(m, d)
+m = spec.compile(); d = mujoco.MjData(m)
+if m.nkey:                                   # G1 scene: home pose, PD targets held by ctrl
+    mujoco.mj_resetDataKeyframe(m, d, m.key("home").id)
+mujoco.mj_forward(m, d)
 SUB = 5
 
 
@@ -127,7 +133,7 @@ with wp.ScopedDevice(a.device):
     np.savez_compressed(a.out, qpos=np.array(rec_q), depth=np.array(rec_d), turns=np.array(rec_turn),
                         t=np.array(rec_t), rate_while_recording=np.array(rec_rate),
                         pairs=np.array(E["pairs"]), yaws=np.array(E["yaws"]), dt=a.dt, every=a.every,
-                        bench=json.dumps(bench), nq=m.nq)
+                        bench=json.dumps(bench), nq=m.nq, scene=a.scene or "")
     dd = rec_d[-1]
     print(json.dumps(dict(out=a.out, frames=len(rec_t), seated_frac=float((dd > P["stub_len"] - 0.0015).mean()),
                           final_depth_mm_p5=float(np.percentile(dd, 5) * 1000))), flush=True)

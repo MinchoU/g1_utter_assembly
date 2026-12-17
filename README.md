@@ -4,7 +4,7 @@ A MuJoCo model of the IKEA UTTER children's table whose four legs **screw into t
 
 ![convex threads film](media/convex_threads.gif)
 
-Film (28 s): [`media/convex_threads.mp4`](media/convex_threads.mp4). It shows the G1 at the work table, a leg screwed into the upside-down top by contact between convex thread pieces (full view, section, collision pieces), the assembled table lifted, flipped and set on its legs, and 1024 worlds stepped together on one GPU.
+Film (28 s): [`media/convex_threads.mp4`](media/convex_threads.mp4). It shows the G1 at the work table, a leg screwed into the upside-down top by contact between convex thread pieces (full view, section, collision pieces), the assembled table lifted, flipped and set on its legs, and 1024 G1 worlds stepped together on one GPU.
 
 ![helical coupling demo](media/helical_demo.gif)
 
@@ -108,7 +108,7 @@ Following [Quincaillerie](https://primvaria.com/quincaillerie/) and Blind Precis
 
 **Flip test.** `python tests/test_flip.py` screws all four legs in, then a mocap grip welded to the top lifts it 0.55 m, turns it over, sets it on its legs, lets go, grabs it again and lifts it 0.3 m. Pass means every leg stays within 1 mm of the seat and unscrews less than 10°. At `solref` 0.0015 and dt 1 ms the least-seated leg is 21.43 mm deep (seat 21.5 mm) and the largest unscrew is 1.5°.
 
-`scripts/film_record.py` (1024 worlds, RTX PRO 6000, torque + push controller from `tests/test_convex_thread.py`): 99.5 % of worlds seat within 2 s of sim time and stay seated to 6 s, with no NaN. The 5 worlds that do not seat back out of the mouth. Measured throughput of the UTTER-only scene: 134k physics steps/s at 1024 worlds, 183k at 4096.
+`scripts/film_record.py` (1024 worlds, RTX PRO 6000, torque + push controller from `tests/test_convex_thread.py`): 99.5 % of worlds seat within 2 s of sim time and stay seated to 6 s, with no NaN. The 5 worlds that do not seat back out of the mouth. Measured throughput of the UTTER-only scene: 134k physics steps/s at 1024 worlds, 183k at 4096. In the full G1 scene (`--scene`, G1 held in its home pose, dt 1 ms) 1024 worlds run at 105k physics steps/s (105× real time) and 98 % seat within 2 s, with no NaN.
 
 ## Throughput (full G1 scene, touch env)
 
@@ -123,7 +123,7 @@ The convex row has to be re-measured with the larger contact buffers and dt 1 ms
 
 ## Film
 
-`scripts/film_hero_g1.py` records one leg screwed in inside the G1 scene (MuJoCo CPU, dt 1 ms). `scripts/film_record.py` records the batch on MJWarp. `scripts/film_render.py` renders the clips (`--g1` for the G1 scene, MuJoCo EGL; on a GPU node the whole set takes under a minute). The cut and assembly were done in a separate HyperFrames project.
+`scripts/film_hero_g1.py` records one leg screwed in inside the G1 scene (MuJoCo CPU, dt 1 ms). `scripts/film_record.py` records the batch on MJWarp, and `scripts/film_render_g1array.py` draws all of its G1 worlds in one shot (one model, per-world geoms added to one scene and shifted to a grid). `scripts/film_render.py` renders the clips (`--g1` for the G1 scene, MuJoCo EGL; on a GPU node the whole set takes under a minute). The cut and assembly were done in a separate HyperFrames project.
 
 ## Known limitations
 

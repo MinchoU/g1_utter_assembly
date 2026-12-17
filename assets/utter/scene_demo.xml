@@ -1,0 +1,14 @@
+<mujoco model="utter_demo">
+  <include file="scene.xml"/>
+  <worldbody>
+    <body name="hand" mocap="true" pos="0 0 1">
+      <geom type="sphere" size="0.012" contype="0" conaffinity="0" rgba="0 0.66 0.38 0.0"/>
+    </body>
+  </worldbody>
+  <equality>
+    <weld name="grip0" body1="hand" body2="leg0" active="false" solref="0.01 1"/>
+    <weld name="grip1" body1="hand" body2="leg1" active="false" solref="0.01 1"/>
+    <weld name="grip2" body1="hand" body2="leg2" active="false" solref="0.01 1"/>
+    <weld name="grip3" body1="hand" body2="leg3" active="false" solref="0.01 1"/>
+  </equality>
+</mujoco>

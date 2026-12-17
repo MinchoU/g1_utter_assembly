@@ -1,0 +1,87 @@
+{
+ "log": [
+  {
+   "leg": 0,
+   "socket": 0,
+   "caught": true,
+   "t": 3.048,
+   "seated": true,
+   "twist_s": 4.78,
+   "turns": 4.19,
+   "depth_mm": 19.0
+  },
+  {
+   "leg": 1,
+   "socket": 1,
+   "caught": true,
+   "t": 10.679,
+   "seated": true,
+   "twist_s": 4.78,
+   "turns": 4.19,
+   "depth_mm": 19.0
+  },
+  {
+   "leg": 2,
+   "socket": 2,
+   "caught": true,
+   "t": 18.31,
+   "seated": true,
+   "twist_s": 4.78,
+   "turns": 4.19,
+   "depth_mm": 19.0
+  },
+  {
+   "leg": 3,
+   "socket": 3,
+   "caught": true,
+   "t": 25.941,
+   "seated": true,
+   "twist_s": 4.78,
+   "turns": 4.19,
+   "depth_mm": 19.0
+  },
+  {
+   "lift_check": {
+    "0": true,
+    "1": true,
+    "2": true,
+    "3": true
+   },
+   "top_z": 0.154
+  }
+ ],
+ "events": [
+  [
+   3.0479999999997753,
+   "catch",
+   0,
+   0,
+   0.02,
+   0.16
+  ],
+  [
+   10.67899999999952,
+   "catch",
+   1,
+   1,
+   0.01,
+   0.04
+  ],
+  [
+   18.309999999999395,
+   "catch",
+   2,
+   2,
+   0.01,
+   0.09
+  ],
+  [
+   25.94100000000872,
+   "catch",
+   3,
+   3,
+   0.01,
+   0.1
+  ]
+ ]
+}

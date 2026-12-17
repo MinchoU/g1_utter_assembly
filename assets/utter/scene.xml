@@ -1,0 +1,14 @@
+<mujoco model="utter_scene">
+  <include file="utter.xml"/>
+  <visual><global offwidth="1280" offheight="720"/><quality shadowsize="4096"/><headlight ambient="0.35 0.35 0.35" diffuse="0.4 0.4 0.4"/></visual>
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.93 0.94 0.96" rgb2="0.74 0.77 0.82" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.30 0.31 0.33" rgb2="0.26 0.27 0.29" width="512" height="512"/>
+    <material name="floor" texture="grid" texrepeat="12 12" reflectance="0.05"/>
+  </asset>
+  <worldbody>
+    <light pos="0.3 -0.6 2.0" dir="-0.1 0.3 -1" diffuse="0.7 0.7 0.7" castshadow="true"/>
+    <light pos="-1 1 1.5" dir="0.5 -0.5 -1" diffuse="0.25 0.25 0.25" castshadow="false"/>
+    <geom name="floor" type="plane" size="3 3 0.1" material="floor"/>
+  </worldbody>
+</mujoco>

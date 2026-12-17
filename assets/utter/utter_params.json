@@ -1,0 +1,28 @@
+{
+ "L": 0.58,
+ "W": 0.42,
+ "H": 0.43,
+ "mass_top": 1.0,
+ "mass_leg": 0.15,
+ "plate_t": 0.006,
+ "rim_h": 0.035,
+ "rim_t": 0.006,
+ "boss_xy": [
+  0.262,
+  0.182
+ ],
+ "boss_r": 0.026,
+ "boss_h": 0.046,
+ "sock_r": 0.0155,
+ "sock_depth": 0.024,
+ "leg_r_top": 0.018,
+ "leg_r_foot": 0.012,
+ "collar_r": 0.021,
+ "collar_t": 0.004,
+ "stub_r": 0.0145,
+ "stub_len": 0.022,
+ "pitch": 0.0045,
+ "travel": 0.02,
+ "clear": 0.001,
+ "leg_len": 0.384
+}

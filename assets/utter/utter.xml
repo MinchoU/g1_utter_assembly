@@ -95,25 +95,25 @@
       <geom type="mesh" mesh="socket_thread" pos="0.262 -0.182 -0.046" contype="0" conaffinity="0" rgba="0.86 0.86 0.84 1" group="1"/>
       <body name="socket0" pos="0.262 0.182 -0.046">
         <joint name="sock0_slide" type="slide" axis="0 0 1" range="0 0.02" limited="true" damping="0.5" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
-        <joint name="sock0_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03"/>
+        <joint name="sock0_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03" range="-28.648 1600.000" limited="true" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
         <inertial pos="0 0 0" mass="0.02" diaginertia="2e-5 2e-5 2e-5"/>
         <site name="socket0" size="0.004" rgba="1 0.3 0.2 0"/>
       </body>
       <body name="socket1" pos="-0.262 0.182 -0.046">
         <joint name="sock1_slide" type="slide" axis="0 0 1" range="0 0.02" limited="true" damping="0.5" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
-        <joint name="sock1_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03"/>
+        <joint name="sock1_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03" range="-28.648 1600.000" limited="true" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
         <inertial pos="0 0 0" mass="0.02" diaginertia="2e-5 2e-5 2e-5"/>
         <site name="socket1" size="0.004" rgba="1 0.3 0.2 0"/>
       </body>
       <body name="socket2" pos="-0.262 -0.182 -0.046">
         <joint name="sock2_slide" type="slide" axis="0 0 1" range="0 0.02" limited="true" damping="0.5" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
-        <joint name="sock2_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03"/>
+        <joint name="sock2_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03" range="-28.648 1600.000" limited="true" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
         <inertial pos="0 0 0" mass="0.02" diaginertia="2e-5 2e-5 2e-5"/>
         <site name="socket2" size="0.004" rgba="1 0.3 0.2 0"/>
       </body>
       <body name="socket3" pos="0.262 -0.182 -0.046">
         <joint name="sock3_slide" type="slide" axis="0 0 1" range="0 0.02" limited="true" damping="0.5" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
-        <joint name="sock3_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03"/>
+        <joint name="sock3_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03" range="-28.648 1600.000" limited="true" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
         <inertial pos="0 0 0" mass="0.02" diaginertia="2e-5 2e-5 2e-5"/>
         <site name="socket3" size="0.004" rgba="1 0.3 0.2 0"/>
       </body>

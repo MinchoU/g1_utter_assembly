@@ -1,3 +1,7 @@
 __pycache__/
 *.pyc
 .venv/
+assets/scene_g1/
+runs/
+MUJOCO_LOG.TXT
+cluster/

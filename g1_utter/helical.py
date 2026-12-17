@@ -19,7 +19,8 @@ P = json.load(open(os.path.join(ASSETS, "utter_params.json")))
 K_LEAD = P["pitch"] / (2 * np.pi)
 
 SEAT_TOL = 1e-3   # seated = engaged and within 1 mm of the end of travel (load sag ~0.6 mm)
-CATCH = dict(max_tilt_deg=6.0, max_offset=0.0025, min_depth=0.0, max_depth=0.004)
+CATCH = dict(max_tilt_deg=6.0, max_offset=0.0025, min_depth=0.0005, max_depth=0.004)
+RELEASE_DEPTH = 2e-4  # backed out to the mouth and not turning in -> free (hysteresis vs min_depth)
 
 
 def quat_conj(q): return np.array([q[0], -q[1], -q[2], -q[3]])
@@ -48,6 +49,7 @@ class Helical:
         self.sock = [m.body(f"socket{k}").id for k in range(4)]
         self.leg = [m.body(f"leg{k}").id for k in range(4)]
         self.tip = [m.site(f"leg{k}_tip").id for k in range(4)]
+        self.top = m.body("top").id
         self.eq_thread = [m.equality(f"thread{k}").id for k in range(4)]
         self.eq_catch = [m.equality(f"catch{k}").id for k in range(4)]
         self.q_sl = [m.jnt_qposadr[m.joint(f"sock{k}_slide").id] for k in range(4)]
@@ -65,6 +67,14 @@ class Helical:
         tilt = np.degrees(np.arccos(np.clip(zl @ Rs[:, 2], -1, 1)))
         return p, tilt
 
+    def rel_spin(self, d, k, j):
+        """Turn rate (rad/s) of leg j about socket k's axis, relative to the top."""
+        zs = d.xmat[self.sock[k]].reshape(3, 3)[:, 2]
+        vl, vt = np.zeros(6), np.zeros(6)
+        mujoco.mj_objectVelocity(self.m, d, mujoco.mjtObj.mjOBJ_BODY, self.leg[j], vl, 0)
+        mujoco.mj_objectVelocity(self.m, d, mujoco.mjtObj.mjOBJ_BODY, self.top, vt, 0)
+        return float((vl[:3] - vt[:3]) @ zs)
+
     def depth(self, d, k):
         return d.qpos[self.q_sl[k]]
 
@@ -80,7 +90,7 @@ class Helical:
         for k in range(self.n):
             if k in self.engaged:
                 j = self.engaged[k]
-                if d.qpos[self.q_sl[k]] < 2e-4 and d.qvel[self.v_hi[k]] < -0.5:
+                if d.qpos[self.q_sl[k]] < RELEASE_DEPTH and d.qvel[self.v_hi[k]] < 0.5:
                     d.eq_active[self.eq_catch[k]] = 0; d.eq_active[self.eq_thread[k]] = 0
                     del self.engaged[k]; self.log.append((d.time, "release", k, j))
                 continue
@@ -91,7 +101,8 @@ class Helical:
                 if j in busy_legs: continue
                 p, tilt = self.rel(d, k, j)
                 if (tilt < CATCH["max_tilt_deg"] and np.hypot(p[0], p[1]) < CATCH["max_offset"]
-                        and CATCH["min_depth"] <= p[2] <= CATCH["max_depth"]):
+                        and CATCH["min_depth"] <= p[2] <= CATCH["max_depth"]
+                        and self.rel_spin(d, k, j) > -0.5):   # resting in the mouth while turned out: no thread
                     z = float(np.clip(p[2], 0, P["travel"]))
                     d.qpos[self.q_sl[k]] = z; d.qpos[self.q_hi[k]] = z / K_LEAD
                     mujoco.mj_kinematics(m, d)

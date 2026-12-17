@@ -2,9 +2,13 @@
 
 A MuJoCo model of the IKEA UTTER children's table whose four legs **screw into the tabletop**, plus a helical (screw) coupling that makes the thread catch, advance and seat in simulation. It is the starting point for humanoid furniture assembly in simulation (a Unitree G1 with a dexterous hand), in the setting of the IROS 2026 Humanoid IKEA Assembly Challenge.
 
+![convex threads film](media/convex_threads.gif)
+
+Film (28 s): [`media/convex_threads.mp4`](media/convex_threads.mp4). It shows the G1 at the work table, a leg screwed into the upside-down top by contact between convex thread pieces (full view, section, collision pieces), the assembled table lifted, flipped and set on its legs, and 1024 worlds stepped together on one GPU.
+
 ![helical coupling demo](media/helical_demo.gif)
 
-Full-resolution video: [`media/helical_demo.mp4`](media/helical_demo.mp4)
+Helical coupling demo: [`media/helical_demo.mp4`](media/helical_demo.mp4)
 
 In the demo a floating "hand" lowers each leg onto a corner socket. When the thread catches, the hand lets go and a speed-limited torque about the socket axis screws the leg in. Pushing alone does not insert a leg: it has to be turned. At the end the whole table is lifted by one leg to check that the joints carry the load.
 
@@ -22,9 +26,11 @@ Numbers come from `media/helical_demo_log.json`. Under the lift load the leg sag
 
 - [x] Procedural UTTER table: free tabletop, four free legs, threaded sockets (`g1_utter/asset.py`)
 - [x] Helical coupling with catch, advance, seat and release (`g1_utter/helical.py`, MuJoCo CPU)
-- [x] Scripted check with a floating hand (`scripts/demo_helical.py`)
-- [ ] Batched environment on MuJoCo Warp (mjlab-style)
-- [ ] Unitree G1 with a dexterous hand (Sharpa) in the scene
+- [x] Batched helical coupling on MuJoCo Warp, one weld per leg-socket pair (`g1_utter/helical_batch.py`)
+- [x] Contact-resolved threads from convex pieces, CPU and GPU (`g1_utter/thread_convex.py`)
+- [x] Unitree G1 with Sharpa hands at the table, legs side by side on the right (`g1_utter/robot.py`)
+- [x] Batched RL environment with a "touch the tabletop" reward and PPO wiring (`g1_utter/env_touch.py`, `scripts/train_touch.py`)
+- [x] Flip check: four screwed-in legs stay seated when the table is lifted, flipped and stood up (`tests/test_flip.py`)
 - [ ] Tasks: pick leg, insert, twist to tighten, flip the table
 
 ## Quick start
@@ -34,6 +40,8 @@ pip install -r requirements.txt          # mujoco, numpy, pillow; ffmpeg must be
 python -m g1_utter.asset                 # regenerate assets/utter/utter.xml and meshes
 python scripts/demo_helical.py           # writes media/helical_demo.mp4 and media/helical_demo_log.json
 ```
+
+The G1 scene needs the G1 + Sharpa hand meshes, which are not in this repository. Put them in `../robot_src/g1_sharpa` or point `G1_SHARPA_DIR` at them.
 
 To look at the model interactively: `python -m mujoco.viewer --mjcf assets/utter/scene.xml`.
 
@@ -78,11 +86,50 @@ Both constraints are switched with `MjData.eq_active`. Two parameters matter:
 
 Thread friction is a single `frictionloss` (0.03 N·m) on the follower hinge. The real hand-tightening torque has not been measured.
 
+## Coupling modes
+
+`python -m g1_utter.robot <mode>` writes `assets/scene_g1/scene_g1{,_convex,_simple}.xml`; the RL env takes `coupling=`.
+
+| mode | how the thread works | GPU |
+|---|---|---|
+| `helical` | catch rule + weld + slide/hinge equality (above) | yes: 16 pre-made welds `catch{k}_{j}`, relpose written per world into `eq_data` |
+| `convex` | real contact between thread ridges cut into convex pieces | yes, plain MJWarp contact |
+| `simple` | no thread (legs only collide) | yes |
+
+### Convex threads
+
+Following [Quincaillerie](https://primvaria.com/quincaillerie/) and Blind Precise Assembly, each thread ridge is cut into one convex hull per 20° of helix. A helix is invariant under rotate + advance, so each side needs one 8-point mesh, placed many times (77 pieces per leg, 85 per socket). The trapezoid profile leaves 0.3 mm radial and 0.2 mm axial clearance. Three details matter:
+
+- **Centring.** The leg core touches the female crests and the male crests touch the bore wall (both on the thread collision bit). Without them a leg tips 3 mm sideways at the mouth, where the female ridge does not go all the way round yet, and cross-threads.
+- **Lead.** The free end of each ridge (male at the tip, female at the mouth) is a wedge. Two blunt ends meeting face to face push only along the tangent, and about 20 % of start angles jammed after one turn. With the wedges a sweep of 4 sockets × 36 start angles seats 144 / 144 (CPU).
+- **Contact buffers.** An engaged leg gives a few hundred broadphase pairs. MJWarp needs `nconmax` ≈ 1024 per world. At 320 the broadphase overflows, contacts are dropped, legs pass through the top and some worlds go NaN.
+
+- **Stiffness.** The pieces use `solref` 0.0015 (time constant, s). At 0.004 a leg hops one ridge when the flipped table is set down on it. At 0.0015 none hop, and about 3 % of start angles jam at the mouth. This needs dt 1 ms: MuJoCo clamps `solref` to 2 × dt, and at dt 2 ms a leg can come out in the flip.
+
+**Flip test.** `python tests/test_flip.py` screws all four legs in, then a mocap grip welded to the top lifts it 0.55 m, turns it over, sets it on its legs, lets go, grabs it again and lifts it 0.3 m. Pass means every leg stays within 1 mm of the seat and unscrews less than 10°. At `solref` 0.0015 and dt 1 ms the least-seated leg is 21.43 mm deep (seat 21.5 mm) and the largest unscrew is 1.5°.
+
+`scripts/film_record.py` (1024 worlds, RTX PRO 6000, torque + push controller from `tests/test_convex_thread.py`): 99.5 % of worlds seat within 2 s of sim time and stay seated to 6 s, with no NaN. The 5 worlds that do not seat back out of the mouth. Measured throughput of the UTTER-only scene: 134k physics steps/s at 1024 worlds, 183k at 4096.
+
+## Throughput (full G1 scene, touch env)
+
+AI cluster, one RTX PRO 6000, a shared node, so the numbers are noisy. 5 physics steps (dt 4 ms) per env step, CUDA graph.
+
+| coupling | 1024 worlds | 4096 worlds | 8192 worlds |
+|---|---|---|---|
+| helical | 12.5k env steps/s | 44.6k (223k physics steps/s, ~890× real time) | 31.2k |
+| simple | 22.5k | 32.7k | 41.9k |
+
+The convex row has to be re-measured with the larger contact buffers and dt 1 ms. These numbers were taken before a fix in `robot.py`: the visual thread meshes of the table (`socket_thread`, `leg_thread`) were turned into colliders when the table was attached to the G1 scene, and their convex hulls closed the socket bores. Regenerate the scenes (`python -m g1_utter.robot <mode>`) if you built them before.
+
+## Film
+
+`scripts/film_hero_g1.py` records one leg screwed in inside the G1 scene (MuJoCo CPU, dt 1 ms). `scripts/film_record.py` records the batch on MJWarp. `scripts/film_render.py` renders the clips (`--g1` for the G1 scene, MuJoCo EGL; on a GPU node the whole set takes under a minute). The cut and assembly were done in a separate HyperFrames project.
+
 ## Known limitations
 
-- CPU MuJoCo prototype; the batched MuJoCo Warp version is not written yet.
-- The catch weld is re-targeted to any leg by editing `eq_obj2id` at runtime. That field is shared by all worlds in a batched model, so the batched version will need one weld per leg–socket pair.
 - Dimensions other than the overall size and mass are estimates.
+- The thread friction and hand-tightening torque are not measured from a real UTTER.
+- Signed-distance-field threads (MuJoCo SDF plugins) were tried and dropped: on MJWarp the leg passed through.
 
 ## References
 

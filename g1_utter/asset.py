@@ -16,6 +16,7 @@ Frames
           socket body when the thread catches (see helical.py).
   leg   : origin at the foot, +z along the leg toward the threaded stub.
 """
+import math
 import numpy as np, os, json
 
 OUT = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "assets", "utter")
@@ -121,11 +122,15 @@ def build():
     tops = "\n      ".join(g)
     # socket follower bodies: +z into the socket = top's -z  -> quat flips z (rot 180 about x)
     sock_bodies = []
+    # hinge stops at the seat (a real thread stops turning when the leg bottoms out);
+    # a little room below 0 lets the release rule see the leg turning out (degrees)
+    hinge_hi = math.degrees(p["travel"] / (p["pitch"] / (2 * math.pi)))
+    hinge_lo = -math.degrees(0.5)
     for k, cx, cy, zb in sockets:
         sock_bodies.append(f'''
       <body name="socket{k}" pos="{cx} {cy} {zb}">
         <joint name="sock{k}_slide" type="slide" axis="0 0 1" range="0 {p["travel"]}" limited="true" damping="0.5" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
-        <joint name="sock{k}_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03"/>
+        <joint name="sock{k}_hinge" type="hinge" axis="0 0 1" damping="0.002" frictionloss="0.03" range="{hinge_lo:.3f} {hinge_hi:.3f}" limited="true" solreflimit="0.002 1" solimplimit="0.98 0.995 0.001"/>
         <inertial pos="0 0 0" mass="0.02" diaginertia="2e-5 2e-5 2e-5"/>
         <site name="socket{k}" size="0.004" rgba="1 0.3 0.2 0"/>
       </body>''')
